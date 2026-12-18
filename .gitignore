@@ -1,0 +1,13 @@
+data/
+data_raw/
+models/
+!FULL_CODE/models/.gitkeep
+.env
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+FULL_CODE/reports/audit_log.csv
+FULL_CODE/_tmp_*.csv
+score*.json
+.claude/

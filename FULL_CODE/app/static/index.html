@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OPD Triage Assistant</title>
+<style>
+:root{
+  --bg:#f4f6f9; --panel:#ffffff; --ink:#18212f; --muted:#5f6b7a; --line:#dde3ea; --accent:#0f5fa8; --accent-soft:#e6f0fa;
+  --l1:#b3121b; --l2:#e2541b; --l3:#d9a400; --l4:#2f8f46; --l5:#2f6fb5; --ab:#6a3fb5;
+  --l1s:#fde8e9; --l2s:#fdeee6; --l3s:#fdf6dc; --l4s:#e5f4e9; --l5s:#e6effa; --abs:#efe8fa;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#0f141b; --panel:#171e28; --ink:#e7edf5; --muted:#9aa7b7; --line:#2a3443; --accent:#5aa7f0; --accent-soft:#1a2b40;
+    --l1s:#3a1418; --l2s:#3a2014; --l3s:#3a3110; --l4s:#13301c; --l5s:#142740; --abs:#28193d; --shadow:none;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.bar{max-width:1320px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:16px;display:flex;align-items:center;gap:8px}
+.brand small{font-weight:400;color:var(--muted);font-size:12px}
+.cross{width:22px;height:22px;border-radius:5px;background:var(--l1);position:relative}
+.cross:before,.cross:after{content:"";position:absolute;background:#fff;left:9px;top:4px;width:4px;height:14px}
+.cross:after{left:4px;top:9px;width:14px;height:4px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{border:0;background:none;color:var(--muted);padding:7px 11px;border-radius:7px;cursor:pointer;font:inherit;font-weight:600}
+nav button.on{background:var(--accent-soft);color:var(--accent)}
+.recall-pill{margin-left:auto;display:flex;gap:8px;align-items:center;background:var(--l4s);border:1px solid var(--l4);color:var(--ink);
+  padding:5px 10px;border-radius:999px;font-weight:600;font-size:13px}
+.recall-pill b{color:var(--l4);font-size:15px}
+main{max-width:1320px;margin:0 auto;padding:16px}
+.tab{display:none}.tab.on{display:block}
+.grid2{display:grid;grid-template-columns:minmax(330px,440px) 1fr;gap:16px}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:var(--shadow)}
+.card h2{margin:0 0 12px;font-size:15px}
+.card h3{margin:16px 0 8px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+label{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-bottom:3px}
+input,select,textarea{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);font:inherit}
+textarea{resize:vertical;min-height:66px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.row{display:grid;gap:8px;margin-bottom:9px}
+.r2{grid-template-columns:1fr 1fr}.r3{grid-template-columns:1fr 1fr 1fr}.r4{grid-template-columns:repeat(4,1fr)}
+.btn{border:0;background:var(--accent);color:#fff;padding:10px 14px;border-radius:8px;font:inherit;font-weight:700;cursor:pointer}
+.btn.ghost{background:none;color:var(--accent);border:1px solid var(--accent)}
+.btn.sm{padding:6px 10px;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.hint{color:var(--muted);font-size:12px}
+.empty{color:var(--muted);text-align:center;padding:60px 20px}
+.verdict{border-radius:12px;padding:16px 18px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.lvl{font-size:44px;font-weight:800;line-height:1;min-width:70px;text-align:center}
+.vtitle{font-size:20px;font-weight:800}
+.vsub{font-size:13px}
+.v1{background:var(--l1s);border:2px solid var(--l1)}.v1 .lvl,.v1 .vtitle{color:var(--l1)}
+.v2{background:var(--l2s);border:2px solid var(--l2)}.v2 .lvl,.v2 .vtitle{color:var(--l2)}
+.v3{background:var(--l3s);border:2px solid var(--l3)}.v3 .lvl,.v3 .vtitle{color:var(--l3)}
+.v4{background:var(--l4s);border:2px solid var(--l4)}.v4 .lvl,.v4 .vtitle{color:var(--l4)}
+.v5{background:var(--l5s);border:2px solid var(--l5)}.v5 .lvl,.v5 .vtitle{color:var(--l5)}
+.vA{background:var(--abs);border:2px solid var(--ab)}.vA .lvl,.vA .vtitle{color:var(--ab)}
+.dept{margin-left:auto;text-align:right}
+.dept b{font-size:16px;display:block}
+.override{margin-top:12px;border-left:4px solid var(--l1);background:var(--l1s);padding:10px 12px;border-radius:6px}
+.override b{color:var(--l1)}
+.flag{display:inline-flex;gap:6px;align-items:center;background:var(--l1s);color:var(--l1);border:1px solid var(--l1);border-radius:6px;padding:3px 8px;font-size:12px;font-weight:700}
+.ev{color:var(--muted);font-weight:400}
+.note{background:var(--l3s);border-left:4px solid var(--l3);padding:6px 10px;border-radius:6px;margin:4px 0;font-size:13px}
+.bars .b{display:grid;grid-template-columns:70px 1fr 50px;gap:8px;align-items:center;margin:3px 0;font-size:12px}
+.track{height:12px;background:var(--bg);border-radius:6px;overflow:hidden}
+.fill{height:100%;border-radius:6px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.kv div{background:var(--bg);border-radius:8px;padding:8px 10px}
+.kv span{display:block;font-size:11px;color:var(--muted)}
+.kv b{font-size:16px}
+.cols3{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:1050px){.cols3{grid-template-columns:1fr}}
+@media (max-width:700px){.r4{grid-template-columns:1fr 1fr}}
+.cols3>*{min-width:0}
+code{word-break:break-all}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-size:12px;font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.badge{display:inline-block;min-width:28px;text-align:center;border-radius:6px;padding:2px 7px;font-weight:800;color:#fff;font-size:12px}
+.b1{background:var(--l1)}.b2{background:var(--l2)}.b3{background:var(--l3);color:#222}.b4{background:var(--l4)}.b5{background:var(--l5)}.bA{background:var(--ab)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.tile span{color:var(--muted);font-size:12px;font-weight:600}
+.tile b{display:block;font-size:30px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
+.tile small{color:var(--muted)}
+.tile.hero{border:2px solid var(--l4);background:var(--l4s)}.tile.hero b{color:var(--l4);font-size:38px}
+.mt{margin-top:16px}
+.ours td{font-weight:700;background:var(--accent-soft)}
+.qwrap{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:900px){.qwrap{grid-template-columns:1fr}}
+.qitem{display:grid;grid-template-columns:34px 44px 1fr;gap:8px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--line);font-size:13px}
+.qitem.em{background:var(--l1s)}
+.qitem .c{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tok{color:var(--muted);font-variant-numeric:tabular-nums}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.step{flex:1 1 150px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px}
+.step b{display:block;font-size:13px;margin-bottom:3px}
+.step.r{border-color:var(--l1);background:var(--l1s)}
+.arrow{align-self:center;color:var(--muted);font-weight:800}
+svg text{fill:var(--muted);font-size:13px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin:6px 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.toast{position:fixed;bottom:16px;right:16px;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;opacity:0;transition:.2s}
+.toast.on{opacity:1}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;font-size:11px}
+.disclaimer{font-size:12px;color:var(--muted);text-align:center;padding:14px}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="brand"><div class="cross"></div>OPD Triage Assistant <small>Chandrapuri District Hospital · synthetic demo</small></div>
+  <nav id="nav">
+    <button data-t="desk" class="on">Triage desk</button>
+    <button data-t="queue">Live queue</button>
+    <button data-t="rules">Safety rules</button>
+    <button data-t="perf">Performance</button>
+    <button data-t="wait">Wait time</button>
+    <button data-t="about">Responsibility</button>
+  </nav>
+  <div class="recall-pill" title="Share of true emergencies (level 1-2) we sent to level 1-2 or to the nurse (out-of-fold, 21,455 labelled visits)">
+    Emergency recall <b id="pillRecall">–</b></div>
+</div></header>
+
+<main>
+<!-- ============================== TRIAGE DESK ============================== -->
+<section class="tab on" id="t-desk">
+  <div class="grid2">
+    <div class="card">
+      <h2>Intake form</h2>
+      <div class="hint" style="margin-bottom:8px">Try a demo case:</div>
+      <div class="chips" id="samples" style="margin-bottom:14px"></div>
+      <form id="f" autocomplete="off">
+        <div class="row r4">
+          <div><label>Age (yrs)</label><input name="age_years" type="number" min="0" max="120" required></div>
+          <div><label>Months (&lt;2y)</label><input name="age_months" type="number" min="0" max="23"></div>
+          <div><label>Sex</label><select name="sex"><option>M</option><option>F</option><option>Other</option></select></div>
+          <div><label>Pregnant</label><select name="pregnant"><option value=""></option><option>Y</option><option>N</option><option>unknown</option></select></div>
+        </div>
+        <div class="row"><div><label>Arrival</label><select name="arrival_mode"><option>walk-in</option><option>brought by family</option><option>ambulance-referred</option></select></div></div>
+        <div class="row r3">
+          <div><label>BP systolic</label><input name="bp_systolic" type="number"></div>
+          <div><label>BP diastolic</label><input name="bp_diastolic" type="number"></div>
+          <div><label>Pulse /min</label><input name="pulse_bpm" type="number"></div>
+        </div>
+        <div class="row r2">
+          <div><label>Temperature (°C)</label><input name="temp_c" type="number" step="0.1"></div>
+          <div><label>SpO₂ %</label><input name="spo2_pct" type="number"></div>
+        </div>
+        <div class="row">
+  <div>
+    <label>Chief complaint (any language, as the patient says it)</label>
+    <textarea name="chief_complaint" id="chief_complaint"
+      placeholder="e.g. 3 din se bukhar hai, badan dard"></textarea>
+
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+      <button class="btn sm" type="button" id="startRecording">
+        🎙 Start Recording
+      </button>
+
+      <button class="btn sm ghost" type="button"
+        id="stopRecording" disabled>
+        Stop Recording
+      </button>
+
+      <span class="hint" id="voiceStatus">
+        Or type the complaint manually.
+      </span>
+    </div>
+  </div>
+</div>
+        <div class="row r2">
+          <div><label>Known conditions</label><input name="known_conditions" placeholder="sugar; BP"></div>
+          <div><label>Current medicines</label><input name="current_medications" placeholder="metformin 500"></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="btn" type="submit">Assess</button>
+          <button class="btn ghost" type="button" id="clear">New patient</button>
+          <span class="hint" style="margin-left:auto"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> to assess</span>
+        </div>
+      </form>
+    </div>
+    <div class="card" id="result"><div class="empty">Fill the form or pick a demo case.<br>The assessment appears here in well under a second.</div></div>
+  </div>
+</section>
+
+<!-- ============================== QUEUE ============================== -->
+<section class="tab" id="t-queue">
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <h2 style="margin:0">Same patients, two queues</h2>
+      <span class="hint" id="qdate"></span>
+      <button class="btn sm" id="qload" style="margin-left:auto">Load another slice of the morning</button>
+    </div>
+    <p class="hint">Unseen test-day arrivals. Left: today's first-come-first-served token order. Right: the order the assistant recommends (Level 1 → 5, ABSTAIN goes to the nurse at once). Patients the assistant flags as emergencies are highlighted.</p>
+    <div class="qwrap">
+      <div><h3>First-come-first-served (today)</h3><div id="qf"></div></div>
+      <div><h3>Triage-prioritised (assistant)</h3><div id="qp"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== RULES ============================== -->
+<section class="tab" id="t-rules">
+  <div class="card">
+    <h2>How a decision is made</h2>
+    <div class="flow">
+      <div class="step"><b>1 · Clean vitals</b>Repair or reject impossible values (°F in °C box, 0/0 BP, SpO₂ 999, repeated digits).</div><div class="arrow">→</div>
+      <div class="step"><b>2 · ML model</b>Multilingual char + word n-grams, vitals, history → P(level 1–5), department, red flags.</div><div class="arrow">→</div>
+      <div class="step"><b>3 · Cost-aware choice</b>Pick the level with the lowest expected cost: missed emergency = 20, under = 2/level, over = 1/level.</div><div class="arrow">→</div>
+      <div class="step r"><b>4 · Hard rule override</b>Critical vitals and never-miss phrases set a minimum urgency. The model can't lower it.</div><div class="arrow">→</div>
+      <div class="step"><b>5 · Abstain</b>Unusable form or unsure but possibly an emergency → "Cannot assess, send to nurse now".</div><div class="arrow">→</div>
+      <div class="step"><b>6 · Nurse decides</b>Accept or override. Every override is logged for audit.</div>
+    </div>
+  </div>
+  <div class="cols3 mt">
+    <div class="card"><h2>Hard-coded vital-sign escalation rules</h2><p class="hint">Run on the recorded vitals after the plausibility check. Final level = min(model, rules).</p><table id="rtab"></table></div>
+    <div>
+      <div class="card"><h2>Hard-coded text escalation rules</h2><p class="hint">Never-miss phrases (multilingual). A rule is switched on only if, on the training data, an emergency is likely enough when it fires that escalating costs less than missing.</p><table id="ttab"></table></div>
+      <div class="card mt"><h2>Vital plausibility checks</h2>
+        <table>
+          <tr><th>Recorded</th><th>Interpretation</th></tr>
+          <tr><td>Temp 86–113</td><td>°F typed in the °C box → converted</td></tr>
+          <tr><td>Temp 300–450 / 3.0–4.5</td><td>Misplaced decimal (391 → 39.1, 3.7 → 37)</td></tr>
+          <tr><td>BP 0/0</td><td>Not measured</td></tr>
+          <tr><td>Systolic &lt; diastolic</td><td>Boxes swapped → swapped back</td></tr>
+          <tr><td>Pulse 251–2500</td><td>Repeated digit (922 → 92)</td></tr>
+          <tr><td>SpO₂ 990 / 999</td><td>Typo for 99</td></tr>
+          <tr><td>Anything else impossible</td><td>Ignored and shown to the nurse to re-measure</td></tr>
+        </table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== PERFORMANCE ============================== -->
+<section class="tab" id="t-perf">
+  <div class="tiles" id="tiles"></div>
+  <div class="card"><h2>Why plain accuracy is the wrong target</h2><p class="hint">All rows are scored by the official <code>evaluate.py</code> on 21,455 labelled visits. Our rows use 5-fold out-of-fold predictions: no visit is scored by a model that saw it in training.</p><table id="cmp"></table></div>
+  <div class="cols3 mt">
+    <div class="card"><h2>Tuning the safety factor α</h2><p class="hint">α inflates the emergency probability before the cost-aware choice. Picked by the primary score, not accuracy.</p><div id="alphaChart"></div></div>
+    <div class="card"><h2>Confusion matrix (true × predicted)</h2><p class="hint">Cells above the diagonal (right of it) are under-triage. The emergency rows are what matter.</p><table id="conf"></table></div>
+  </div>
+  <div class="cols3 mt">
+    <div class="card"><h2>Where the remaining cost comes from</h2><div id="costb"></div></div>
+    <div class="card"><h2>Honest time-split check</h2><p class="hint">Trained on 3–22 Aug, tested on the unseen week 23–29 Aug, with the same settings.</p><div id="tsplit"></div></div>
+  </div>
+</section>
+
+<!-- ============================== WAIT ============================== -->
+<section class="tab" id="t-wait">
+  <div class="tiles" id="wtiles"></div>
+  <div class="cols3">
+    <div class="card"><h2>Mean wait to see a doctor, by true level</h2><p class="hint">Discrete-event replay of every training day: 2 doctors from 08:00, consult times from the arrival log. Priority queue uses our out-of-fold triage, with ageing (+1 priority per 60 min waited) so no one waits forever.</p><div id="wlevel"></div></div>
+    <div class="card"><h2>True emergencies, day by day</h2><div class="legend"><span><i style="background:#9aa7b7"></i>FCFS</span><span><i style="background:var(--l4)"></i>With triage</span></div><div id="wday"></div></div>
+  </div>
+</section>
+
+<!-- ============================== ABOUT ============================== -->
+<section class="tab" id="t-about">
+  <div class="cols3">
+    <div class="card"><h2>Clinician-assisting, not clinician-replacing</h2>
+      <ul>
+        <li>The assistant <b>recommends</b>. The nurse decides: every result has <b>Accept</b> and <b>Override</b>, and overrides are written to an audit log (<code>reports/audit_log.csv</code>).</li>
+        <li><b>Hard rules beat the model.</b> Critical vitals and never-miss phrases always escalate, whatever the model thinks.</li>
+        <li><b>It can say "I can't tell".</b> Unusable forms, and unsure cases that may be emergencies, go straight to the nurse.</li>
+        <li><b>Built to fail safe.</b> Missing a true emergency is weighted 20× an over-triage. When unsure it escalates; it doesn't reassure.</li>
+        <li><b>Explainable.</b> The rules that fired, the phrases that raised a red flag, the probabilities and the expected cost of each option are all shown.</li>
+        <li><b>Fast.</b> One patient takes a few milliseconds on a laptop CPU. No internet and no GPU needed, so it can run on a district hospital PC.</li>
+      </ul></div>
+    <div class="card"><h2>Assumptions and limits</h2>
+      <ul>
+        <li>Only the intake form is used: no labs, ECG or imaging. No respiratory rate is recorded, so breathing problems come from the text and SpO₂.</li>
+        <li>All data is <b>synthetic</b> (TalentAP Mega Hackathon 2026). The rubric is simplified and <b>not for clinical use</b>.</li>
+        <li>Patients under- and over-report. The model learns phrases like "thoda sa" and "emergency!", but vitals rules are the safety net.</li>
+        <li>Languages seen in training: English, Hinglish, Hindi (Devanagari and Latin), plus some Bengali, Telugu, Tamil and Marathi in Latin script. Other languages are likely to fall back to the vitals or to ABSTAIN.</li>
+        <li>A real deployment would need prospective validation, a clinical governance sign-off, monitoring for drift (e.g. the monsoon fever season) and a regular review of overrides.</li>
+      </ul></div>
+  </div>
+</section>
+<div class="disclaimer">Synthetic data · simplified ESI-style rubric · not a medical device · for hackathon demonstration only</div>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const LC={1:"var(--l1)",2:"var(--l2)",3:"var(--l3)",4:"var(--l4)",5:"var(--l5)",ABSTAIN:"var(--ab)"};
+const pretty=c=>c.replace(/^RF_/,"").replace(/_/g," ").toLowerCase().replace(/^\w/,m=>m.toUpperCase());
+const badge=l=>`<span class="badge b${l==="ABSTAIN"?"A":l}">${l==="ABSTAIN"?"ABS":"L"+l}</span>`;
+let META=null, LAST=null;
+
+$$("#nav button").forEach(b=>b.onclick=()=>{
+  $$("#nav button").forEach(x=>x.classList.toggle("on",x===b));
+  $$(".tab").forEach(t=>t.classList.toggle("on",t.id==="t-"+b.dataset.t));
+  try{localStorage.setItem("tab",b.dataset.t)}catch(e){}
+  if(b.dataset.t==="queue" && !$("#qf").innerHTML) loadQueue();
+});
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),1800)}
+
+// ------------------------------------------------------------------ desk
+function fillForm(c){
+  const f=$("#f"); f.reset();
+  for(const [k,v] of Object.entries(c)){ if(f.elements[k]) f.elements[k].value=v??""; }
+}
+$("#f").onsubmit=async e=>{e.preventDefault(); assess();};
+document.addEventListener("keydown",e=>{if(e.ctrlKey&&e.key==="Enter"){e.preventDefault();assess();}});
+$("#clear").onclick=()=>{$("#f").reset();$("#result").innerHTML='<div class="empty">Ready for the next patient.</div>';$("#f").elements.age_years.focus()};
+
+async function assess(){
+  const body=Object.fromEntries(new FormData($("#f")).entries());
+  const t0=performance.now();
+  const r=await fetch("/api/triage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(r=>r.json());
+  r._rt=Math.round(performance.now()-t0); r._complaint=body.chief_complaint; LAST=r; render(r);
+}
+
+function render(r){
+  const L=r.triage_level, cls=L==="ABSTAIN"?"vA":"v"+L;
+  let h=`<div class="verdict ${cls}">
+    <div class="lvl">${L==="ABSTAIN"?"?":L}</div>
+    <div><div class="vtitle">${L==="ABSTAIN"?"CANNOT ASSESS - SEND TO NURSE NOW":"Level "+L+" · "+esc(r.level_name)}</div>
+      <div class="vsub">Target time to doctor: <b>${esc(r.target_time)}</b> · confidence ${Math.round((r.confidence||0)*100)}%</div></div>
+    <div class="dept"><span class="hint">Send to</span><b>${esc(r.department||"Triage nurse")}</b></div></div>`;
+  if(r.overridden || (r.vital_rules||[]).some(x=>x.level<=2) || (r.text_rules||[]).length){
+    const rs=[...(r.vital_rules||[]).filter(x=>x.level<=3),...(r.text_rules||[])];
+    if(rs.length) h+=`<div class="override"><b>${r.overridden?`⚠ ESCALATION RULE OVERRIDE: the model alone said Level ${r.model_level}, the rules require Level ${r.rule_level}`:"Escalation rules fired"}</b>
+      <ul style="margin:6px 0 0;padding-left:18px">${rs.map(x=>`<li>${badge(x.level)} <code>${esc(x.id)}</code> ${esc(x.rule)}${x.matched?` <span class="ev">(matched: "${esc(x.matched.join('", "'))}")</span>`:""}</li>`).join("")}</ul></div>`;
+  }
+  (r.reasons||[]).filter(x=>!x.startsWith("Escalation rule raised")).forEach(x=>h+=`<div class="note" style="margin-top:10px">${esc(x)}</div>`);
+  h+=`<h3>Red-flag symptoms detected</h3>`;
+  if(r.red_flags&&r.red_flags.length){
+    h+=`<div class="chips">${r.red_flags.map(f=>{const ev=(r.evidence||{})[f];return `<span class="flag">${esc(pretty(f))}${ev?` <span class="ev">"${esc(ev.slice(0,3).join('", "'))}"</span>`:""}</span>`}).join("")}</div>`;
+  } else h+=`<div class="hint">None detected.</div>`;
+  const v=r.vitals||{};
+  h+=`<h3>Vitals as interpreted</h3><div class="kv">
+    <div><span>BP</span><b>${v.sbp!=null?v.sbp+"/"+(v.dbp??"?"):"-"}</b></div>
+    <div><span>Pulse</span><b>${v.hr??"-"}</b></div>
+    <div><span>Temp °C</span><b>${v.temp??"-"}</b></div>
+    <div><span>SpO₂</span><b>${v.spo2!=null?v.spo2+"%":"-"}</b></div>
+    <div><span>Age</span><b>${r.age_years<2?Math.round(r.age_years*12)+" mo":r.age_years+" y"}</b></div></div>`;
+  (v.notes||[]).forEach(n=>h+=`<div class="note">🛈 ${esc(n)}</div>`);
+  if(r.p_level){
+    h+=`<div class="cols3"><div><h3>Model: probability of true level</h3><div class="bars">`;
+    for(const k of ["1","2","3","4","5"]) h+=bar("Level "+k,r.p_level[k],LC[k]);
+    h+=bar("Emergency",r.p_emergency,"var(--l1)")+`</div></div><div><h3>Expected cost of each option</h3><div class="bars">`;
+    const ec=r.expected_cost, mx=Math.max(...Object.values(ec),0.01);
+    for(const [k,c] of Object.entries(ec)) h+=`<div class="b"><span>${k==="ABSTAIN"?"Abstain":k}</span><div class="track"><div class="fill" style="width:${c/mx*100}%;background:${k==="ABSTAIN"?"var(--ab)":LC[k.slice(1)]}"></div></div><span class="num">${c.toFixed(2)}</span></div>`;
+    h+=`</div><div class="hint">Lowest cost wins (missed emergency = 20). Then the rules can only make it more urgent.</div></div></div>`;
+  }
+  if(r.top_departments && L!=="ABSTAIN" && L>=3) h+=`<div class="hint" style="margin-top:6px">Department model (for non-emergency routing): ${r.top_departments.map(d=>esc(d[0])+" "+Math.round(d[1]*100)+"%").join(" · ")}</div>`;
+  h+=`<h3>Nurse decision</h3><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <button class="btn sm" id="acc">✓ Accept</button>
+    <select id="ovl" style="width:auto"><option value="">Override to…</option>${[1,2,3,4,5].map(k=>`<option>${k}</option>`).join("")}</select>
+    <input id="ovr" placeholder="reason (optional)" style="flex:1;min-width:140px">
+    <button class="btn sm ghost" id="ovb">Save override</button></div>
+    <div class="hint" style="margin-top:10px">Engine ${r.latency_ms??"?"} ms · round-trip ${r._rt} ms</div>`;
+  $("#result").innerHTML=h;
+  $("#acc").onclick=()=>fb("accept",L);
+  $("#ovb").onclick=()=>{const n=$("#ovl").value;if(!n)return toast("Pick a level first");fb("override",n,$("#ovr").value)};
+}
+function bar(lbl,p,col){return `<div class="b"><span>${lbl}</span><div class="track"><div class="fill" style="width:${Math.max(p*100,1)}%;background:${col}"></div></div><span class="num">${(p*100).toFixed(1)}%</span></div>`}
+async function fb(action,lvl,reason=""){
+  await fetch("/api/feedback",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({action,ai_level:LAST.triage_level,nurse_level:lvl,reason,complaint:LAST._complaint})});
+  toast(action==="accept"?"Accepted, logged":"Override logged for audit");
+}
+
+// ------------------------------------------------------------------ queue
+$("#qload").onclick=loadQueue;
+async function loadQueue(){
+  const q=await fetch("/api/queue?n=30").then(r=>r.json());
+  $("#qdate").textContent=q.date?`Test day ${q.date} · ${q.patients.length} consecutive arrivals`:"Test data not found";
+  const item=p=>`<div class="qitem ${(p.level==="ABSTAIN"||p.level<=2)?"em":""}"><span class="tok">#${p.token}</span>${badge(p.level)}
+    <span class="c" title="${esc(p.complaint)}">${esc(p.age)}${esc(p.sex)} · ${esc(p.complaint||"(blank)")}${p.red_flags.length?` <b style="color:var(--l1)">· ${esc(p.red_flags.map(pretty).join(", "))}</b>`:""}</span></div>`;
+  $("#qf").innerHTML=q.patients.map(item).join("");
+  const rank=l=>l==="ABSTAIN"?1.5:l;
+  $("#qp").innerHTML=[...q.patients].sort((a,b)=>rank(a.level)-rank(b.level)||a.token-b.token).map(item).join("");
+}
+
+// ------------------------------------------------------------------ meta / perf
+function svgLine(grid){
+  const W=440,H=240,P=40; const xs=[...new Set(grid.map(g=>g.alpha))].sort((a,b)=>a-b);
+  const best=xs.map(a=>grid.filter(g=>g.alpha===a).reduce((m,g)=>g.primary>m.primary?g:m));
+  const X=a=>P+(xs.indexOf(a))/(xs.length-1)*(W-2*P);
+  const ymin=Math.min(...best.map(b=>Math.min(b.primary,b.recall)))-0.02, ymax=1;
+  const Y=v=>H-P+(-(v-ymin)/(ymax-ymin))*(H-2*P);
+  const path=k=>best.map((b,i)=>(i?"L":"M")+X(b.alpha).toFixed(1)+","+Y(b[k]).toFixed(1)).join("");
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%">`;
+  for(let t=0;t<=4;t++){const v=ymin+(ymax-ymin)*t/4;s+=`<line x1="${P}" x2="${W-P}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${P-4}" y="${Y(v)+4}" text-anchor="end">${v.toFixed(2)}</text>`}
+  xs.forEach(a=>s+=`<text x="${X(a)}" y="${H-P+16}" text-anchor="middle">${a}</text>`);
+  s+=`<text x="${W/2}" y="${H-4}" text-anchor="middle">safety factor α</text>`;
+  s+=`<path d="${path("recall")}" fill="none" stroke="var(--l4)" stroke-width="2.5"/><path d="${path("primary")}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>`;
+  best.forEach(b=>{s+=`<circle cx="${X(b.alpha)}" cy="${Y(b.primary)}" r="3.5" fill="var(--accent)"><title>α=${b.alpha} primary ${b.primary.toFixed(4)}</title></circle><circle cx="${X(b.alpha)}" cy="${Y(b.recall)}" r="3.5" fill="var(--l4)"><title>α=${b.alpha} recall ${b.recall.toFixed(4)}</title></circle>`});
+  const sel=META.metrics.settings.alpha; s+=`<line x1="${X(sel)}" x2="${X(sel)}" y1="${P-10}" y2="${H-P}" stroke="var(--l2)" stroke-dasharray="4 3"/><text x="${X(sel)+4}" y="${P-2}" style="fill:var(--l2)">chosen</text>`;
+  return s+`</svg><div class="legend"><span><i style="background:var(--accent)"></i>Primary score</span><span><i style="background:var(--l4)"></i>Emergency recall</span></div>`;
+}
+function hbars(rows,max,fmt){return `<div class="bars">${rows.map(r=>`<div class="b" style="grid-template-columns:110px 1fr 60px"><span>${r[0]}</span><div class="track"><div class="fill" style="width:${max?r[1]/max*100:0}%;background:${r[2]}"></div></div><span class="num">${fmt(r[1])}</span></div>`).join("")}</div>`}
+
+async function loadMeta(){
+  META=await fetch("/api/meta").then(r=>r.json());
+  $("#samples").innerHTML=META.samples.map((s,i)=>`<button class="chip" data-i="${i}" title="${esc(s.why)}">${esc(s.title)}</button>`).join("");
+  $$("#samples .chip").forEach(c=>c.onclick=()=>{fillForm(META.samples[c.dataset.i]);assess();});
+  const rmax=META.rule_max_level??4;
+  $("#rtab").innerHTML=`<tr><th>Level</th><th>ID</th><th>Rule</th><th>Role</th></tr>`+META.rules.map(r=>`<tr><td>${badge(r.level)}</td><td><code>${r.id}</code></td><td>${esc(r.rule)}</td><td>${r.level<=rmax?'<b style="color:var(--l1)">OVERRIDE</b>':'<span class="hint">model feature*</span>'}</td></tr>`).join("")+
+    `<tr><td colspan="4" class="hint">* Amber rules were tested as hard overrides; tuning on the official score showed they only add over-triage, so they inform the model instead.</td></tr>`;
+  const ts=(META.metrics||{}).hard_text_rules||{};
+  $("#ttab").innerHTML=`<tr><th>ID</th><th>Rule</th><th class="num">Fires</th><th class="num">P(emerg)</th><th>Status</th></tr>`+META.text_rules.map(r=>{const s=ts[r.id]||{};
+    return `<tr><td><code>${r.id}</code></td><td>${esc(r.rule)}</td><td class="num">${s.fires??"-"}</td><td class="num">${s.p_emergency_when_fired!=null?(s.p_emergency_when_fired*100).toFixed(0)+"%":"-"}</td><td>${r.active?'<b style="color:var(--l4)">ON</b>':'<span class="hint">off (model handles)</span>'}</td></tr>`}).join("");
+  const M=META.metrics; if(!M) return;
+  const o=M.oof;
+  $("#pillRecall").textContent=(o.emergency_recall*100).toFixed(1)+"%";
+  $("#tiles").innerHTML=`
+    <div class="tile hero"><span>EMERGENCY RECALL (sensitivity)</span><b>${(o.emergency_recall*100).toFixed(1)}%</b><small>${o.n_true_emergencies-o.n_missed_emergencies} of ${o.n_true_emergencies} true emergencies caught · ${o.n_missed_emergencies} missed</small></div>
+    <div class="tile"><span>PRIMARY SCORE (official)</span><b>${o.primary_score.toFixed(3)}</b><small>baseline ${M.baseline.primary_score.toFixed(3)} · range −0.6 to 1</small></div>
+    <div class="tile"><span>SAFETY SCORE</span><b>${o.normalised_safety_score.toFixed(3)}</b><small>cost ${o.team_cost.toFixed(0)} vs reference ${o.reference_cost_all_level4.toFixed(0)}</small></div>
+    <div class="tile"><span>DEPARTMENT ACCURACY</span><b>${(o.department_accuracy*100).toFixed(1)}%</b><small>red-flag F1 ${o.red_flag_micro_f1.toFixed(3)}</small></div>
+    <div class="tile"><span>ABSTENTIONS</span><b>${o.n_abstain}</b><small>${o.n_abstain_on_unassessable} truly unassessable (of ${o.n_unassessable_in_truth})</small></div>`;
+  const rows=[["Baseline (pack rules, no ML)",M.baseline],["Plain-accuracy ML (argmax, no rules, no abstain)",M.plain_accuracy_model],["Our model without the rule layer",M.no_rule_layer],["OURS: cost-aware ML + rule layer + abstain",M.oof]];
+  $("#cmp").innerHTML=`<tr><th>System</th><th class="num">Emergency recall</th><th class="num">Missed</th><th class="num">Primary</th><th class="num">Safety</th><th class="num">Exact-level acc.</th><th class="num">Dept acc.</th><th class="num">RF F1</th></tr>`+
+    rows.map(([n,r],i)=>`<tr class="${i===3?"ours":""}"><td>${n}</td><td class="num">${(r.emergency_recall*100).toFixed(1)}%</td><td class="num">${r.n_missed_emergencies}</td><td class="num">${r.primary_score.toFixed(4)}</td><td class="num">${r.normalised_safety_score.toFixed(3)}</td><td class="num">${(r.exact_level_accuracy_non_abstained*100).toFixed(1)}%</td><td class="num">${(r.department_accuracy*100).toFixed(1)}%</td><td class="num">${r.red_flag_micro_f1.toFixed(3)}</td></tr>`).join("");
+  $("#alphaChart").innerHTML=svgLine(M.tuning_grid.filter(g=>g.rule_max_level==null||g.rule_max_level===M.settings.rule_max_level));
+  const cf=o.confusion_true_by_pred, cols=["1","2","3","4","5","ABSTAIN"];
+  let maxc=0; for(const t in cf) for(const c of cols) maxc=Math.max(maxc,cf[t][c]||0);
+  $("#conf").innerHTML=`<tr><th>true ↓ / pred →</th>${cols.map(c=>`<th class="num">${c==="ABSTAIN"?"ABS":c}</th>`).join("")}</tr>`+
+    Object.keys(cf).map(t=>`<tr><th>${badge(+t)}</th>${cols.map(c=>{const v=cf[t][c]||0;const under=c!=="ABSTAIN"&&+c>+t; const miss=+t<=2&&c!=="ABSTAIN"&&+c>=3;
+      const a=v?0.12+0.6*Math.sqrt(v/maxc):0;
+      return `<td class="num" style="background:${miss&&v?"var(--l1s)":`rgba(15,95,168,${a.toFixed(2)})`};${miss&&v?"color:var(--l1);font-weight:800":""}">${v||""}</td>`}).join("")}</tr>`).join("");
+  const cb=o.cost_breakdown, mx=Math.max(...Object.values(cb));
+  $("#costb").innerHTML=hbars([["Missed emerg.",cb.missed_emergencies,"var(--l1)"],["Under-triage",cb.under_triage_non_emergency,"var(--l2)"],["Over-triage",cb.over_triage,"var(--l3)"],["Abstain",cb.abstain,"var(--ab)"]],mx,v=>v.toFixed(0))+
+    `<p class="hint">We deliberately accept over-triage (cheap) to avoid missed emergencies (20× expensive).</p>`;
+  const t=M.time_split;
+  $("#tsplit").innerHTML=`<div class="kv"><div><span>Emergency recall</span><b>${(t.emergency_recall*100).toFixed(1)}%</b></div><div><span>Primary score</span><b>${t.primary_score.toFixed(3)}</b></div><div><span>Missed / emergencies</span><b>${t.n_missed_emergencies} / ${t.n_true_emergencies}</b></div><div><span>Dept accuracy</span><b>${(t.department_accuracy*100).toFixed(1)}%</b></div></div>
+    <p class="hint">Batch speed: ${M.latency_ms_per_case_batch} ms per patient. Test submission: ${M.n_test} visits, levels ${Object.entries(M.test_level_distribution).sort().map(([k,v])=>k+": "+v).join(", ")}.</p>`;
+  const W=META.wait; if(W){
+    const e=W.true_emergencies, a=W.everyone;
+    $("#wtiles").innerHTML=`
+      <div class="tile hero"><span>TRUE EMERGENCIES: MEAN WAIT</span><b>${e.prio_mean} min</b><small>was ${e.fcfs_mean} min under FCFS (−${Math.round((1-e.prio_mean/e.fcfs_mean)*100)}%)</small></div>
+      <div class="tile"><span>EMERGENCIES SEEN ≤ 15 MIN</span><b>${e.pct_seen_15min_prio}%</b><small>was ${e.pct_seen_15min_fcfs}%</small></div>
+      <div class="tile"><span>EMERGENCIES 90th PERCENTILE</span><b>${e.prio_p90} min</b><small>was ${e.fcfs_p90} min</small></div>
+      <div class="tile"><span>EVERYONE: MEAN WAIT</span><b>${a.prio_mean} min</b><small>FCFS ${a.fcfs_mean} min: same doctors, same total work</small></div>`;
+    const bl=W.by_true_level, mxw=Math.max(...Object.values(bl).map(x=>Math.max(x.fcfs_mean,x.prio_mean)));
+    $("#wlevel").innerHTML=Object.entries(bl).map(([k,x])=>`<div style="margin:8px 0"><b>${badge(+k)}</b> <span class="hint">n=${x.n}</span>`+hbars([["FCFS",x.fcfs_mean,"#9aa7b7"],["With triage",x.prio_mean,LC[k]]],mxw,v=>v.toFixed(0)+" min")+`</div>`).join("")+
+      `<p class="hint">Lower-priority patients wait somewhat longer. That's the trade-off triage makes on purpose. The FCFS replay reproduces the log's own consult-start timestamps (mean error ${W.fcfs_simulator_fidelity_mean_abs_error_min.toFixed(2)} min), so the simulator is trustworthy.</p>`;
+    const days=W.per_day, mxd=Math.max(...days.map(d=>Math.max(d.emerg_fcfs||0,d.emerg_prio||0)));
+    const Wd=460,Hd=240,P=34,bw=(Wd-2*P)/days.length;
+    let s=`<svg viewBox="0 0 ${Wd} ${Hd}" width="100%">`;
+    for(let i=0;i<=4;i++){const v=mxd*i/4,y=Hd-P-(v/mxd)*(Hd-2*P);s+=`<line x1="${P}" x2="${Wd-P}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${P-4}" y="${y+4}" text-anchor="end">${v.toFixed(0)}</text>`}
+    days.forEach((d,i)=>{const x=P+i*bw,h1=(d.emerg_fcfs||0)/mxd*(Hd-2*P),h2=(d.emerg_prio||0)/mxd*(Hd-2*P);
+      s+=`<rect x="${x+1}" y="${Hd-P-h1}" width="${bw/2-1.5}" height="${h1}" fill="#9aa7b7" rx="1.5"><title>${d.date} FCFS ${d.emerg_fcfs} min</title></rect><rect x="${x+bw/2}" y="${Hd-P-h2}" width="${bw/2-1.5}" height="${h2}" fill="var(--l4)" rx="1.5"><title>${d.date} triage ${d.emerg_prio} min</title></rect>`;
+      if(i%4===0) s+=`<text x="${x+bw/2}" y="${Hd-P+14}" text-anchor="middle">${d.date.slice(5)}</text>`});
+    $("#wday").innerHTML=s+`<text x="10" y="14">min</text></svg>`;
+  }
+}
+loadMeta().then(()=>{try{const t=localStorage.getItem("tab");if(t)document.querySelector(`#nav [data-t="${t}"]`)?.click()}catch(e){}});
+</script>
+<script>
+let mediaRecorder;
+let audioChunks = [];
+let audioStream;
+
+const startBtn = document.getElementById("startRecording");
+const stopBtn = document.getElementById("stopRecording");
+const complaintBox = document.getElementById("chief_complaint");
+const voiceStatus = document.getElementById("voiceStatus");
+
+startBtn.addEventListener("click", async () => {
+    try {
+        audioStream = await navigator.mediaDevices.getUserMedia({
+            audio: true
+        });
+
+        audioChunks = [];
+
+        mediaRecorder = new MediaRecorder(audioStream);
+
+        mediaRecorder.ondataavailable = (event) => {
+            if (event.data.size > 0) {
+                audioChunks.push(event.data);
+            }
+        };
+
+        mediaRecorder.onstop = async () => {
+            const audioBlob = new Blob(audioChunks, {
+                type: mediaRecorder.mimeType || "audio/webm"
+            });
+
+            voiceStatus.textContent = "Transcribing audio...";
+
+            const formData = new FormData();
+            formData.append("file", audioBlob, "recording.webm");
+
+            try {
+                const response = await fetch("/api/transcribe", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": audioBlob.type || "audio/webm"
+                    },
+                    body: audioBlob
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.error || result.message || "Transcription failed");
+                }
+
+                if (result.text) {
+                    complaintBox.value =
+                        complaintBox.value.trim()
+                        ? complaintBox.value.trim() + " " + result.text
+                        : result.text;
+
+                    voiceStatus.textContent = "Transcription complete. Please review the text.";
+                } else {
+                    voiceStatus.textContent = "No speech detected. Please try again.";
+                }
+
+            } catch (error) {
+                voiceStatus.textContent = "Error: " + error.message;
+            } finally {
+                audioStream.getTracks().forEach(track => track.stop());
+                audioStream = null;
+            }
+        };
+
+        mediaRecorder.start();
+
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+        voiceStatus.textContent = "Recording...";
+
+    } catch (error) {
+        voiceStatus.textContent = "Microphone error: " + error.message;
+    }
+});
+
+stopBtn.addEventListener("click", () => {
+    if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+    }
+});
+</script>
+</body>
+</html>
